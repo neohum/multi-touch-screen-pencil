@@ -25,6 +25,7 @@
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
             transition: transform 0.3s ease;
             transform: translate(0, 0);
+            width: 30px; /* 가로 크기를 30px로 설정 */
         }
         #toolbar.collapsed {
             transform: translateY(-100%);
@@ -88,8 +89,8 @@
             display: block;
         }
         .tool-btn {
-            width: 40px;
-            height: 40px;
+            width: 30px; /* 버튼 가로 크기를 30px로 조정 */
+            height: 30px; /* 버튼 세로 크기도 조정 */
             border: none;
             border-radius: 5px;
             cursor: pointer;
@@ -97,10 +98,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 8px;
+            padding: 6px; /* 패딩 크기도 조정 */
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-           
-            
         }
         .tool-btn:hover {
             background: #e9e9e9;
@@ -109,19 +108,15 @@
             background: #ddd;
         }
         #colorPicker {
-            width: 40px;
-            height: 40px;
-            padding: 0;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
+            width: 30px; /* 컬러피커 가로 크기 조정 */
+            height: 30px; /* 컬러피커 세로 크기 조정 */
         }
         #brushSize {
-            width: 40px;
+            width: 30px; /* 브러시 크기 조절바 가로 크기 조정 */
             writing-mode: bt-lr;
             -webkit-appearance: slider-vertical;
             appearance: slider-vertical;
-            height: 100px;
+            height: 150px; /* 브러시 크기 조절바 세로 크기 증가 */
         }
         #canvas {
             position: absolute;
@@ -137,16 +132,15 @@
     <div id="floating-overlay"></div>
     <div id="toolbar">
         <div id="toolbar-handle">
-            <span>도구 상자</span>
+            
             <span id="collapse-btn">▼</span>
         </div>
         <div id="toolbar-content">
             <button class="tool-btn active" id="pencil" title="연필">✏️</button>
-            
+            <button class="tool-btn" id="eraser" title="지우개">🧹</button>
             <input type="color" id="colorPicker" value="#000000" title="색상">
             <input type="range" id="brushSize" min="1" max="50" value="5" title="브러시 크기">
             <button class="tool-btn" id="clear" title="모두 지우기">🗑️</button>
-            <button class="tool-btn" id="save" title="저장">💾</button>
         </div>
     </div>
     <div id="floating-icon">🎨</div>
@@ -160,9 +154,10 @@
         const colorPicker = document.getElementById('colorPicker');
         const brushSize = document.getElementById('brushSize');
         const clearBtn = document.getElementById('clear');
-        const saveBtn = document.getElementById('save');
+        
         const pencilBtn = document.getElementById('pencil');
         const eraserBtn = document.getElementById('eraser');
+        const partialEraserBtn = document.getElementById('partialEraser');
         const collapseBtn = document.getElementById('collapse-btn');
         const floatingIcon = document.getElementById('floating-icon');
         const floatingOverlay = document.getElementById('floating-overlay');
@@ -256,6 +251,7 @@
         let lastX = 0;
         let lastY = 0;
         let currentTool = 'pencil';
+        let eraserOpacity = 0.5; // 부분 지우개의 투명도
 
         function canDraw(e) {
             if (isCollapsed && e.clientY < 40) {
@@ -274,12 +270,19 @@
             ctx.moveTo(lastX, lastY);
             ctx.lineTo(e.offsetX, e.offsetY);
 
-            if (currentTool === 'eraser') {
-                ctx.strokeStyle = 'rgba(0,0,0,0)';
-                ctx.globalCompositeOperation = 'destination-out';
-            } else {
-                ctx.strokeStyle = colorPicker.value;
-                ctx.globalCompositeOperation = 'source-over';
+            switch(currentTool) {
+                case 'eraser':
+                    ctx.strokeStyle = 'rgba(0,0,0,0)';
+                    ctx.globalCompositeOperation = 'destination-out';
+                    break;
+                case 'partialEraser':
+                    ctx.strokeStyle = `rgba(255,255,255,${eraserOpacity})`;
+                    ctx.globalCompositeOperation = 'destination-out';
+                    break;
+                default: // pencil
+                    ctx.strokeStyle = colorPicker.value;
+                    ctx.globalCompositeOperation = 'source-over';
+                    break;
             }
 
             ctx.lineWidth = brushSize.value;
@@ -307,23 +310,27 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
         });
 
-        saveBtn.addEventListener('click', () => {
-            const link = document.createElement('a');
-            link.download = 'drawing.png';
-            link.href = canvas.toDataURL();
-            link.click();
-        });
+        
 
         pencilBtn.addEventListener('click', () => {
             currentTool = 'pencil';
             pencilBtn.classList.add('active');
             eraserBtn.classList.remove('active');
+            partialEraserBtn.classList.remove('active');
         });
 
         eraserBtn.addEventListener('click', () => {
             currentTool = 'eraser';
             eraserBtn.classList.add('active');
             pencilBtn.classList.remove('active');
+            partialEraserBtn.classList.remove('active');
+        });
+
+        partialEraserBtn.addEventListener('click', () => {
+            currentTool = 'partialEraser';
+            partialEraserBtn.classList.add('active');
+            pencilBtn.classList.remove('active');
+            eraserBtn.classList.remove('active');
         });
     </script>
 </body>
